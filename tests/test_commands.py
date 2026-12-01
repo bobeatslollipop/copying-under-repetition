@@ -7,7 +7,7 @@ import unittest
 
 from llm.run import main as llm_main
 from synthetic_exps.evaluate import main as evaluate_main
-from synthetic_exps.train import MODELS, ROOT, resolve_args
+from synthetic_exps.train import MODELS, ROOT, main as train_main, resolve_args
 
 
 class CommandConfigurationTest(unittest.TestCase):
@@ -31,7 +31,8 @@ class CommandConfigurationTest(unittest.TestCase):
                 self.assertEqual(metadata["max_output_tokens"],20000)
 
     def test_evaluation_grids_are_inclusive(self):
-        for model, count, last in (("nope",375,2993),("VO_1_no_scalar",1250,10000)):
+        for model, count, last in (("nope",375,2993),("VO_1_no_scalar",1250,10000),
+                                   ("QK_prime_1_no_scalar",1250,10000)):
             with self.subTest(model=model), tempfile.TemporaryDirectory() as directory:
                 path = Path(directory)
                 (path / "args.json").write_text(json.dumps({"model":model,"seed":42}))
@@ -42,6 +43,28 @@ class CommandConfigurationTest(unittest.TestCase):
                 self.assertEqual(metadata["max_length"],last)
                 self.assertEqual(metadata["examples_per_length"],96)
                 self.assertFalse((path/"new.csv").exists())
+                if model == "QK_prime_1_no_scalar":
+                    self.assertEqual(metadata["min_length"], 8)
+                    self.assertEqual(metadata["query_chunk_size"], 1024)
+                    self.assertEqual(metadata["diagnostics"], [
+                        "payload_char_accuracy", "payload_exact_accuracy", "eos_accuracy",
+                    ])
+                else:
+                    self.assertNotIn("query_chunk_size", metadata)
+
+    def test_prime_qk_training_dry_run(self):
+        with contextlib.redirect_stdout(io.StringIO()) as stream:
+            train_main(["--model", "QK_prime_1_no_scalar", "--seed", "44", "--dry-run"])
+        config = json.loads(stream.getvalue())
+        self.assertEqual(config["seed"], 44)
+        self.assertEqual(config["prime_start"], 5)
+        self.assertEqual(config["steps"], 780000)
+        with tempfile.TemporaryDirectory() as directory:
+            override = Path(directory) / "override.json"
+            override.write_text(json.dumps(dict(config, prime_start=3)))
+            with contextlib.redirect_stderr(io.StringIO()) as errors, self.assertRaises(SystemExit):
+                train_main(["--model", "QK_prime_1_no_scalar", "--config", str(override), "--dry-run"])
+            self.assertIn("starts its prime periods at 5", errors.getvalue())
 
 
 if __name__ == "__main__":

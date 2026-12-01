@@ -248,6 +248,47 @@
         }
       ],
       "transformation": "Retain rows with both _step and train_loss; select these two fields and rename _step to optimizer_update."
+    },
+    {
+      "path": "data/synthetic/prime_qk_accuracy.csv",
+      "sha256": "878e97e5879e01066ed1d35941186f031a08a579898df651dc1eff0c05cd9246",
+      "rows": 11385,
+      "columns": [
+        "seed",
+        "distribution",
+        "length",
+        "samples",
+        "exact_accuracy",
+        "payload_char_accuracy",
+        "payload_exact_accuracy",
+        "eos_accuracy"
+      ],
+      "source_files": [
+        {
+          "path": "overleaf/synthetic_expt_data/prime_qk_accuracy.csv",
+          "sha256": "878e97e5879e01066ed1d35941186f031a08a579898df651dc1eff0c05cd9246"
+        }
+      ],
+      "transformation": "Byte-for-byte copy of the arXiv v3 data."
+    },
+    {
+      "path": "data/synthetic/prime_qk_training_loss.csv",
+      "sha256": "8fe2d3778e63c9f9091fa1bd6ff461eb0fd3135d8e929d36cfe968ce295e5fe9",
+      "rows": 2925,
+      "columns": [
+        "seed",
+        "optimizer_update",
+        "train_loss",
+        "loss_ema",
+        "lr_phase"
+      ],
+      "source_files": [
+        {
+          "path": "overleaf/synthetic_expt_data/prime_qk_training_loss.csv",
+          "sha256": "8fe2d3778e63c9f9091fa1bd6ff461eb0fd3135d8e929d36cfe968ce295e5fe9"
+        }
+      ],
+      "transformation": "Byte-for-byte copy of the arXiv v3 data."
     }
   ]
 }

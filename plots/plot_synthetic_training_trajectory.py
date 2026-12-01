@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plot the recorded seed-42 VO training loss."""
+"""Plot VO and same-period Q/K loss against optimizer updates."""
 
 from __future__ import annotations
 
@@ -14,40 +14,32 @@ from matplotlib.ticker import LogLocator, NullLocator
 
 
 ROOT = Path(__file__).resolve().parents[1] / "figures"
-DATA_ROOT = Path(__file__).resolve().parents[1] / "data/synthetic"
+DATA_ROOT = ROOT.parent / "data/synthetic"
 OUTPUT_STEM = ROOT / "synthetic_training_loss"
-METRIC = "train_loss"
 MAX_UPDATE = 200_000
 
-PROJECTS = [
-    ("bobguo__VO_no_scalar_", "VO-Rotation", "#B279A2", "D"),
-]
+
+def read_vo_series() -> tuple[list[float], list[float]]:
+    with (DATA_ROOT / "vo_training_seed42.csv").open(newline="") as stream:
+        points = sorted((float(row["optimizer_update"]), float(row["train_loss"]))
+                        for row in csv.DictReader(stream))
+    points = [(step, loss) for step, loss in points if 0 < step <= MAX_UPDATE and loss > 0]
+    if not points:
+        raise ValueError("Missing VO loss history for seed 42")
+    steps, losses = zip(*points)
+    return list(steps), list(losses)
 
 
-
-
-def read_series(project: str) -> tuple[list[float], list[float]]:
-    by_step: dict[float, tuple[str, float]] = {}
-    for path, created_at in [(DATA_ROOT / "vo_training_seed42.csv", "")]:
-        with path.open(newline="", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            fieldnames = reader.fieldnames or []
-            if "optimizer_update" not in fieldnames or METRIC not in fieldnames:
-                continue
-            for row in reader:
-                try:
-                    step = float(row["optimizer_update"])
-                    value = float(row[METRIC])
-                except (KeyError, TypeError, ValueError):
-                    continue
-                if step <= 0 or step > MAX_UPDATE or value <= 0:
-                    continue
-                old = by_step.get(step)
-                if old is None or created_at >= old[0]:
-                    by_step[step] = (created_at, value)
-
-    ordered = sorted(by_step)
-    return ordered, [by_step[step][1] for step in ordered]
+def read_qk_series() -> dict[int, list[tuple[int, float]]]:
+    series = {seed: [] for seed in (42, 43, 44)}
+    with (DATA_ROOT / "prime_qk_training_loss.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            series[int(row["seed"])].append((int(row["optimizer_update"]), float(row["train_loss"])))
+    for seed, points in series.items():
+        points.sort()
+        if [step for step, _ in points] != list(range(200, 195_001, 200)):
+            raise ValueError(f"Incomplete Q/K loss history: seed {seed}")
+    return series
 
 
 def main() -> None:
@@ -67,17 +59,12 @@ def main() -> None:
     )
 
     fig, ax = plt.subplots(figsize=(7.0, 3.15))
-    for project, label, color, marker in PROJECTS:
-        xs, ys = read_series(project)
-        if not xs:
-            continue
-        ax.plot(
-            xs,
-            ys,
-            color=color,
-            linewidth=1.0,
-            label=label,
-        )
+    xs, ys = read_vo_series()
+    ax.plot(xs, ys, color="#84567A", linewidth=1.0, label="VO-Rotation (seed 42)")
+    for i, points in enumerate(read_qk_series().values()):
+        xs, ys = zip(*points)
+        ax.plot(xs, ys, color="#087B78", linestyle="--", linewidth=0.85,
+                alpha=0.8, label="Prime-period Q/K (3 seeds)" if i == 0 else None)
 
     ax.set_xscale("log")
     ax.set_xlim(1_000, MAX_UPDATE)
@@ -88,6 +75,7 @@ def main() -> None:
     ax.yaxis.set_minor_locator(NullLocator())
     ax.set_xlabel("Optimizer update")
     ax.set_ylabel("Training loss")
+    ax.legend(loc="lower left", frameon=False)
     ax.grid(True, axis="y", which="major", linewidth=0.7, color="#D7D7D7", alpha=0.7)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)

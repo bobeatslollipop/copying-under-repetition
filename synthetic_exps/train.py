@@ -7,7 +7,8 @@ from pathlib import Path
 import random
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = ("nope", "rope", "alibi", "hard_alibi", "sinusoidal", "VO_1_no_scalar")
+PRIME_PRESETS = {"VO_1_no_scalar": "vo", "QK_prime_1_no_scalar": "prime_qk"}
+MODELS = ("nope", "rope", "alibi", "hard_alibi", "sinusoidal", *PRIME_PRESETS)
 
 
 def resolve_args(argv=None):
@@ -21,7 +22,7 @@ def resolve_args(argv=None):
     parser.add_argument("--max-train-len", type=int, help="Override maximum source length")
     parser.add_argument("--dry-run", action="store_true", help="Print resolved parameters without ML imports or training")
     cli = parser.parse_args(argv)
-    family = "vo" if cli.model == "VO_1_no_scalar" else "baseline"
+    family = PRIME_PRESETS.get(cli.model, "baseline")
     config_path = cli.config or ROOT / "configs/synthetic" / f"{family}.json"
     config = json.loads(config_path.read_text())
     config.update(
@@ -37,7 +38,7 @@ def resolve_args(argv=None):
             config[key] = value
     if config["task"] != "copy":
         parser.error("Only the manuscript copying task is included")
-    if cli.model == "VO_1_no_scalar" and config.get("prime_start", 5) != 5:
+    if cli.model in PRIME_PRESETS and config.get("prime_start", 5) != 5:
         parser.error("The archived paper implementation starts its prime periods at 5")
     if config["steps"] < config["gradient_accumulation_steps"]:
         parser.error("The budget must include at least one optimizer update")

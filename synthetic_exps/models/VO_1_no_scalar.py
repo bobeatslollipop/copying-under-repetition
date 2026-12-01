@@ -233,6 +233,8 @@ class GPTNoPENewAttention(nn.Module):
 
 
 class GPTNoPENewLayer(nn.Module):
+    modified_attention_class = GPTNoPENewAttention
+
     def __init__(self, config, layer_idx=0):
         super().__init__()
         self.use_parallel_residual = config.use_parallel_residual
@@ -250,7 +252,7 @@ class GPTNoPENewLayer(nn.Module):
         # First `modified_layers` layers use NoPE New attention, subsequent layers use NoPE attention
         modified_layers = getattr(config, 'modified_layers', 1)
         if layer_idx < modified_layers:
-            self.attention = GPTNoPENewAttention(config)
+            self.attention = self.modified_attention_class(config)
         else:
             self.attention = GPTNoPEAttention(config)
         
@@ -308,6 +310,7 @@ class GPTNoPENewLayer(nn.Module):
 
 class GPTVO_1_NoScalarForCausalLM(GPTNeoXPreTrainedModel, GenerationMixin):
     """NoPE model with value/output rotation."""
+    layer_class = GPTNoPENewLayer
     # _tied_weights_keys = ["embed_out.weight"]
 
     def __init__(self, config):
@@ -317,7 +320,7 @@ class GPTVO_1_NoScalarForCausalLM(GPTNeoXPreTrainedModel, GenerationMixin):
 
         self.embed_in = nn.Embedding(config.vocab_size, config.hidden_size)
         self.emb_dropout = nn.Dropout(config.hidden_dropout)
-        self.layers = nn.ModuleList([GPTNoPENewLayer(config, layer_idx=i) for i in range(config.num_hidden_layers)])
+        self.layers = nn.ModuleList([self.layer_class(config, layer_idx=i) for i in range(config.num_hidden_layers)])
         # Use layer_norm parameter to control final layer norm
         self.layer_norm = getattr(config, 'layer_norm', True)
         if self.layer_norm:

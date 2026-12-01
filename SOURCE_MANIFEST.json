@@ -40,7 +40,7 @@
       "destination": "synthetic_exps/models/VO_1_no_scalar.py",
       "source": "git:8d3195b11f39743f9eae89d4c07810ca96de7f80:synthetic_exps/models/VO_1_no_scalar.py",
       "source_sha256": "caa4ab5b4e93490948ef4d5751d137dbc236e1e50ad5bc30bf4f673e663a3860",
-      "release_sha256": "ac83c832179df6bc90d987e752d5b0ed2ce0dfac371a656583d67810893320de",
+      "release_sha256": "95b6a1311f00fc88315e41ce4217a3c1eb2518ffc4d31e30e03bed7281be0222",
       "adapted": true
     },
     {
@@ -207,15 +207,15 @@
     {
       "destination": "plots/plot_synthetic_training_trajectory.py",
       "source": "overleaf/synthetic_expt_data/plot_synthetic_training_trajectory.py",
-      "source_sha256": "34caef64b57ab5afc4f4bd57e7718a27cd60df62d91f7a2d9438f91ba9dfdceb",
-      "release_sha256": "b8aa8c1413dbd481aca60d470a14baad86be8f58b1942b98e6cc8e1ea3ef3bf8",
+      "source_sha256": "93497cd8fffa7f514b2002db9001b78647f2852c38208c2cc42e940c4d9f183d",
+      "release_sha256": "3fc513e91401d5df94b70912da319e0b84c4ac60703d3b85ae0d0b1947eb4241",
       "adapted": true
     },
     {
       "destination": "plots/plot_vo_generalization_10000.py",
       "source": "overleaf/synthetic_expt_data/plot_vo_generalization_10000.py",
-      "source_sha256": "69f782fc0364c009f7d15bff674c4dca3a380c7c0ddc5ef2c184d0bd7e2586d1",
-      "release_sha256": "12be0809c75b8cd576ccdaaef365df22f56827ebec27dafb7461e5274d5bc462",
+      "source_sha256": "17ddb5eeefaa829b15cdd43aa3cc67acfb658db1514fd863808e4b1b9939d154",
+      "release_sha256": "2e0d37af9d5644c0ef792e3741e21d67e4fa59e61365104977e8477460379198",
       "adapted": true
     },
     {
@@ -238,15 +238,67 @@
       "source_sha256": "855dbcabd437fa4b794e222929b0cdd03a8d3b2733718012d17cc40273b67769",
       "release_sha256": "c697786accd00912ed6c6da8cde184964df6f6b4d372493dd370e7d4088886b3",
       "adapted": true
+    },
+    {
+      "destination": "synthetic_exps/models/QK_prime_1_no_scalar.py",
+      "source": "Prime-period Q/K experiment source snapshot:synthetic_exps/models/QK_prime_1_no_scalar.py",
+      "source_sha256": "06c34cc5d39b09c2fc572659c87147151bfe1c349e0d325e18cefcccb78ebfed",
+      "release_sha256": "0eeabcb409ec0c773ddfe2f98d191b96f53ba516036cca77b23edb395251f41d",
+      "adapted": true
+    },
+    {
+      "destination": "synthetic_exps/utils/prime_qk_eval.py",
+      "source": "Prime-period Q/K experiment source snapshot:synthetic_exps/utils/prime_qk_eval.py",
+      "source_sha256": "563fa5a1a38a43451be7c30efa76751520bbf0456832736c2332823bfb1c9b0f",
+      "release_sha256": "b5a06472f1fbe1fef4ae1a29c0f085ac1a7e0f60a4dc69809b039fb581309ec1",
+      "adapted": true
+    },
+    {
+      "destination": "synthetic_exps/tests/test_prime_qk.py",
+      "source": "Prime-period Q/K experiment source snapshot:synthetic_exps/tests/test_prime_qk.py",
+      "source_sha256": "bd67bc29f42d2942602c89895d6c121c16f1cc969b25a5876b25a9864fa25743",
+      "release_sha256": "800530708042dea15d283141c046894950aec4dcbdd4c8d46983afdc824a68cf",
+      "adapted": true
+    },
+    {
+      "destination": "synthetic_exps/models/registry.py",
+      "source": "Release integration",
+      "release_sha256": "d48aa0d216f4f583e110691a6a2b8ecdb9b78774b74c0deb221ef770b2f09669"
+    },
+    {
+      "destination": "synthetic_exps/train.py",
+      "source": "Release integration",
+      "release_sha256": "fdb17a1020db0fd94ad5361dc2c75f7bdd21d2b3cbd80c497e886dbb98036526"
+    },
+    {
+      "destination": "synthetic_exps/evaluate.py",
+      "source": "Release integration",
+      "release_sha256": "c05f4c2cc12a4a1561731cd68db4218dcc6ba82a2d482c2e543ac24ea3a48635"
+    },
+    {
+      "destination": "configs/synthetic/prime_qk.json",
+      "source": "Release integration",
+      "release_sha256": "2c792a2663982225a03a05051c42ee98c2b340a4ec1ffb912f94ee85551367d5"
+    },
+    {
+      "destination": "tests/check_release.py",
+      "source": "Release integration",
+      "release_sha256": "fb32f16233f27409001fb053c5f7d76b5fb70bbb2332fae7efe2933030c77011"
+    },
+    {
+      "destination": "tests/test_commands.py",
+      "source": "Release integration",
+      "release_sha256": "e7c630682fc3837243e0f313e56a3690beb04f07c23669610f47b17d8be8b782"
     }
   ],
   "adaptations": [
-    "Retain only the six models displayed in the manuscript; remove unrelated experiment entry points.",
+    "Retain only the seven models displayed in the manuscript; remove unrelated experiment entry points.",
     "Replace cluster launchers with train/evaluate/LLM command-line adapters and portable output paths.",
     "Use original saved arguments for family presets; remove job wall-time limits and chunking.",
     "Keep model classes, FP8 rounding, scheduler, and masking/scoring semantics from the selected source revision.",
     "Flatten local result exports for offline plotting, without changing recorded accuracies.",
     "Remove stale descriptions and unsupported option hints without changing model computation.",
-    "Resume appends missing trials, preserves recorded outcomes and settings, rejects malformed input, and replays skipped sampler draws for fixed seeds."
+    "Resume appends missing trials, preserves recorded outcomes and settings, rejects malformed input, and replays skipped sampler draws for fixed seeds.",
+    "The arXiv v3 Prime-period Q/K control adapts the reference model and chunked evaluator to the 5, 7, 11, 13 periods and the portable release entry points. The Q/K source snapshot has no recorded Git revision."
   ]
 }

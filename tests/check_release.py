@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from statistics import mean
 import sys
 import unittest
 
@@ -45,7 +46,8 @@ class ReleaseDataTest(unittest.TestCase):
             "AWS access key": r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b",
             "GitHub credential": r"\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{30,}",
             "private key": r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY",
-            "local user path": re.escape("/" + "Users/") + "|" + re.escape("/" + "home-nfs/"),
+            "local or cluster path": "|".join(re.escape("/" + root) for root in
+                                             ("Users/", "home-nfs/", "share/data/")),
         }
         compiled = {name: re.compile(pattern) for name, pattern in patterns.items()}
         for path in ROOT.rglob("*"):
@@ -102,6 +104,43 @@ class ReleaseDataTest(unittest.TestCase):
         self.assertEqual(len(vo()), 9)
         self.assertEqual(sum(map(len,vo().values())),11250)
 
+    def test_prime_qk_grid_and_table_6(self):
+        seeds = (42, 43, 44)
+        conditions = ("iid", "L100", "identical")
+        lengths = set(range(8, 10001, 8)) | set(range(4996, 5013))
+        metrics = ("payload_char_accuracy", "payload_exact_accuracy", "eos_accuracy")
+        with (ROOT / "data/synthetic/prime_qk_accuracy.csv").open(newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        by_cell = {(int(row["seed"]), row["distribution"], int(row["length"])): row
+                   for row in rows}
+        self.assertEqual(len(by_cell), len(rows))
+        self.assertEqual(set(by_cell), {(s, c, n) for s in seeds for c in conditions for n in lengths})
+        for (seed, condition, length), row in by_cell.items():
+            self.assertEqual(int(row["samples"]), 96)
+            for metric in ("exact_accuracy", *metrics):
+                self.assertTrue(0 <= float(row[metric]) <= 1)
+            if 2000 <= length <= 5000 and length % 8 == 0:
+                self.assertEqual(float(row["exact_accuracy"]), 0, (seed, condition, length))
+        table_6 = {
+            "iid": ("0.0516", "0.0000", "0.0174"),
+            "L100": ("0.9901", "0.0000", "0.0278"),
+            "identical": ("1.0000", "1.0000", "0.0000"),
+        }
+        for condition, expected in table_6.items():
+            averages = [mean(float(by_cell[s, condition, 2000][m]) for s in seeds)
+                        for m in metrics]
+            self.assertEqual(tuple(f"{value:.4f}" for value in averages), expected)
+
+    def test_prime_qk_training_history_grid(self):
+        with (ROOT / "data/synthetic/prime_qk_training_loss.csv").open(newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        by_update = {(int(row["seed"]), int(row["optimizer_update"])): row for row in rows}
+        self.assertEqual(len(by_update), len(rows))
+        self.assertEqual(set(by_update), {(s, t) for s in (42, 43, 44) for t in range(200, 195001, 200)})
+        for (seed, update), row in by_update.items():
+            expected_phase = 0 if update <= 2000 else 1 if update < 150000 else 2
+            self.assertEqual(int(row["lr_phase"]), expected_phase, (seed, update))
+
     def test_presets(self):
         baseline = json.loads((ROOT / "configs/synthetic/baseline.json").read_text())
         vo = json.loads((ROOT / "configs/synthetic/vo.json").read_text())
@@ -114,6 +153,20 @@ class ReleaseDataTest(unittest.TestCase):
         tree = ast.parse((ROOT / "synthetic_exps/models/common/vo.py").read_text())
         function = next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="first_n_primes")
         self.assertEqual(ast.literal_eval(function.args.defaults[0]),5)
+
+    def test_prime_qk_preset(self):
+        config = json.loads((ROOT / "configs/synthetic/prime_qk.json").read_text())
+        vo = json.loads((ROOT / "configs/synthetic/vo.json").read_text())
+        self.assertEqual(config, dict(vo, model="QK_prime_1_no_scalar", steps=780000))
+        self.assertEqual(config["steps"] // config["gradient_accumulation_steps"], 195000)
+        for key, value in dict(
+            layers=2, hidden_size=256, heads=4, precision="fp8", prime_start=5,
+            num_primes=4, heads_per_prime=1, modified_layers=1, train_batch_size=8,
+            gradient_accumulation_steps=4, num_warmup_steps=2000, num_log_steps=200,
+            scheduler_type="wsd", plateau_detector="ema_loss_threshold",
+            plateau_ema_beta=0.98, plateau_loss_threshold=0.0001, cooldown_fraction=0.3,
+        ).items():
+            self.assertEqual(config[key], value, key)
 
 
 if __name__ == "__main__":

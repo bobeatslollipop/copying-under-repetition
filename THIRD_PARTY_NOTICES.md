@@ -26,7 +26,7 @@ Upstream source references:
 - [Transformers license](https://github.com/huggingface/transformers/blob/v4.40.0/LICENSE)
 
 The local adaptations implement the copying task's positional variants,
-prime-period value/output rotations, shared tensor helpers, and training
+prime-period value/output and query/key rotations, shared tensor helpers, and training
 interfaces. The affected files retain upstream copyright and license notices
 and identify the local modifications. `SOURCE_MANIFEST.json` records the
 project source snapshot and release-file checksums.
